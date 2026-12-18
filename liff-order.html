@@ -6,30 +6,20 @@
 <title>GunStore</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0b0f14; color:#fff; font-family:Arial,sans-serif; }
-  .card { text-align:center; padding:28px; }
-  h1 { margin:0 0 10px; font-size:28px; }
-  p { margin:0; color:#cbd5e1; }
+body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0b0f14; color:#fff; font-family:Arial,sans-serif; }
+.card { text-align:center; padding:28px; }
+h1 { margin:0 0 10px; font-size:28px; }
+p { margin:0; color:#cbd5e1; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>GunStore</h1>
-  <p id="status">Memproses...</p>
+<h1>GunStore</h1>
+<p id="status">Memproses...</p>
 </div>
 <script>
 const LIFF_ID = '2013275883-tiGUfosR';
-const COMMANDS = {
-  order1: '.order 1',
-  order2: '.order 2',
-  order3: '.order 3',
-  capcut: '.capcut',
-  menu: '.menu',
-  back: '.menu',
-  cs: '.cs',
-  premium: '.premium',
-  ceklast: '.ceklast'
-};
+const KNOWN = ['order1','order2','order3','capcut','menu','back','cs','premium','ceklast'];
 
 function getCmdKey() {
   const params = new URLSearchParams(location.search);
@@ -49,14 +39,7 @@ async function main() {
   try {
     await liff.init({ liffId: LIFF_ID });
     const key = getCmdKey();
-    let text = COMMANDS[key];
-    if (!text && key.startsWith('brand_')) text = '.brand ' + key.slice(6);
-    if (!text && key.startsWith('buy_')) text = '.buy ' + key.slice(4);
-    if (!text && key.startsWith('cek_')) text = '.cek ' + key.slice(4);
-    if (!text && key.startsWith('batalya_')) text = '.batalya ' + key.slice(8);
-    if (!text && key.startsWith('batal_')) text = '.batal ' + key.slice(6);
-    if (!text && key.startsWith('premium_')) text = '.premium_' + key.slice(8);
-    if (!text) {
+    if (!KNOWN.includes(key) && !/^(brand_|buy_|cek_|batalya_|batal_|premium_)/.test(key)) {
       status.textContent = 'Perintah tidak dikenal.';
       return;
     }
@@ -68,7 +51,32 @@ async function main() {
       liff.login();
       return;
     }
-    await liff.sendMessages([{ type: 'text', text }]);
+    const ctx = liff.getContext() || {};
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    let res;
+    try {
+      res = await fetch('https://line.gunstors.my.id/cmd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          cmd: key,
+          idToken: liff.getIDToken() || '',
+          accessToken: liff.getAccessToken() || '',
+          context: {
+            type: ctx.type || '',
+            groupId: ctx.groupId || '',
+            roomId: ctx.roomId || '',
+            userId: ctx.userId || ''
+          }
+        })
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || ('Server ' + res.status));
     status.textContent = 'Berhasil, kembali ke chat...';
     setTimeout(() => liff.closeWindow(), 300);
   } catch (e) {
