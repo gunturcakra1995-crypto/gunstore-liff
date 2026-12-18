@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GunStore</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0b0f14; color:#fff; font-family:Arial,sans-serif; }
+  .card { text-align:center; padding:28px; }
+  h1 { margin:0 0 10px; font-size:28px; }
+  p { margin:0; color:#cbd5e1; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>GunStore</h1>
+  <p id="status">Memproses...</p>
+</div>
+<script>
+const LIFF_ID = '2013275883-tiGUfosR';
+const COMMANDS = {
+  order1: '.order 1',
+  order2: '.order 2',
+  order3: '.order 3',
+  capcut: '.capcut',
+  menu: '.menu',
+  back: '.menu',
+  cs: '.cs'
+};
+
+function getCmdKey() {
+  const params = new URLSearchParams(location.search);
+  const cmd = params.get('cmd');
+  if (cmd) return cmd;
+  const state = params.get('liff.state');
+  if (state) {
+    const decoded = decodeURIComponent(state);
+    const match = decoded.match(/[?&]cmd=([^&#]+)/);
+    if (match) return decodeURIComponent(match[1]);
+  }
+  return '';
+}
+
+async function main() {
+  const status = document.getElementById('status');
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    const text = COMMANDS[getCmdKey()];
+    if (!text) {
+      status.textContent = 'Perintah tidak dikenal.';
+      return;
+    }
+    if (!liff.isInClient()) {
+      status.textContent = 'Buka tombol ini dari dalam chat LINE.';
+      return;
+    }
+    if (!liff.isLoggedIn()) {
+      liff.login();
+      return;
+    }
+    await liff.sendMessages([{ type: 'text', text }]);
+    status.textContent = 'Berhasil, kembali ke chat...';
+    setTimeout(() => liff.closeWindow(), 300);
+  } catch (e) {
+    status.textContent = 'Gagal: ' + (e.message || e);
+  }
+}
+
+main();
+</script>
+</body>
+</html>
