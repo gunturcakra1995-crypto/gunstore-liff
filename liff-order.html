@@ -53,6 +53,8 @@ async function main() {
     if (!text && key.startsWith('brand_')) text = '.brand ' + key.slice(6);
     if (!text && key.startsWith('buy_')) text = '.buy ' + key.slice(4);
     if (!text && key.startsWith('cek_')) text = '.cek ' + key.slice(4);
+    if (!text && key.startsWith('batalya_')) text = '.batalya ' + key.slice(8);
+    if (!text && key.startsWith('batal_')) text = '.batal ' + key.slice(6);
     if (!text && key.startsWith('premium_')) text = '.premium_' + key.slice(8);
     if (!text) {
       status.textContent = 'Perintah tidak dikenal.';
