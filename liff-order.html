@@ -26,7 +26,9 @@ const COMMANDS = {
   capcut: '.capcut',
   menu: '.menu',
   back: '.menu',
-  cs: '.cs'
+  cs: '.cs',
+  premium: '.premium',
+  ceklast: '.ceklast'
 };
 
 function getCmdKey() {
@@ -46,7 +48,11 @@ async function main() {
   const status = document.getElementById('status');
   try {
     await liff.init({ liffId: LIFF_ID });
-    const text = COMMANDS[getCmdKey()];
+    const key = getCmdKey();
+    let text = COMMANDS[key];
+    if (!text && key.startsWith('brand_')) text = '.brand ' + key.slice(6);
+    if (!text && key.startsWith('buy_')) text = '.buy ' + key.slice(4);
+    if (!text && key.startsWith('cek_')) text = '.cek ' + key.slice(4);
     if (!text) {
       status.textContent = 'Perintah tidak dikenal.';
       return;
